@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>HopInn · Жизненный цикл заявки</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f7f4f9;
+    --surface: #fff;
+    --ink: #241a32;
+    --muted: #62556f;
+    --line: #e3dcea;
+    --purple: #56308d;
+    --plum: #321d4b;
+    --purple-soft: #f0e9fa;
+    --gold: #8a4b06;
+    --gold-soft: #fff1d9;
+    --green: #1e6648;
+    --green-soft: #e7f5ed;
+    --border-hot: #ddad69;
+    --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --paper: #181321;
+      --surface: #241c2f;
+      --ink: #f7f0ff;
+      --muted: #c9b9d7;
+      --line: #463954;
+      --purple: #d5b8ff;
+      --plum: #f1ddff;
+      --purple-soft: #352446;
+      --gold: #ffd188;
+      --gold-soft: #3b2a1b;
+      --green: #a1e5bf;
+      --green-soft: #20372f;
+      --border-hot: #845e32;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.55 var(--font); }
+  h1, h2, h3, p, ol { margin: 0; }
+  a { color: var(--purple); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; }
+  .page { max-width: 1230px; padding: 40px 34px 26px; margin: auto; }
+  .top { padding: 0 0 28px; border-bottom: 1px solid var(--line); }
+  .brand { display: inline-block; margin-bottom: 10px; font-size: 21px; font-weight: 850; letter-spacing: -.055em; color: var(--purple); }
+  .brand span { color: var(--gold); }
+  h1 { font-size: clamp(30px, 4.5vw, 56px); font-weight: 790; line-height: 1.03; letter-spacing: -.057em; color: var(--plum); }
+  .top p { margin-top: 10px; max-width: 42em; color: var(--muted); font-size: 16px; }
+  .document-sends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+  .send-card {
+    display: block; min-width: 0; padding: 13px 15px; border: 1px solid currentColor;
+    border-radius: 10px; text-decoration: none;
+  }
+  .send-card:hover .send-when { text-decoration: underline; }
+  .send-offer { background: var(--gold-soft); color: var(--gold); border-color: var(--border-hot); border-style: dashed; }
+  .send-voucher { background: var(--green-soft); color: var(--green); border-color: color-mix(in srgb, var(--green), var(--line) 60%); }
+  .send-label { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; font-size: 13px; font-weight: 750; }
+  .send-status { font-size: 12px; font-weight: 600; }
+  .send-when { display: block; margin-top: 3px; font-size: clamp(16px, 2vw, 21px); font-weight: 750; line-height: 1.25; letter-spacing: -.02em; }
+  .mail[id] { scroll-margin-top: 16px; }
+  .mail:target { outline: 2px solid currentColor; outline-offset: 2px; }
+  .map { margin-top: 26px; }
+  .phase { display: grid; grid-template-columns: 3.1fr 1fr; gap: 18px; margin: 0 0 10px; }
+  .phase-label { padding: 5px 11px; border-left: 3px solid var(--purple); background: var(--purple-soft); color: var(--purple); font-weight: 700; font-size: 13px; }
+  .phase-label:last-child { background: var(--green-soft); color: var(--green); border-color: var(--green); }
+  .mobile-phase { display: none; }
+  .route { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; padding: 0; list-style: none; }
+  .route > li { position: relative; min-width: 0; padding: 15px; background: var(--surface); border: 1px solid var(--line); border-radius: 13px; }
+  .route > li:not(:last-child)::after {
+    content: ""; position: absolute; z-index: 1; top: 33px; right: -15px;
+    width: 9px; height: 9px; border: solid var(--purple); border-width: 1.6px 1.6px 0 0; transform: rotate(45deg);
+  }
+  .route > li:last-child { border-color: color-mix(in srgb, var(--green), var(--line) 65%); }
+  .when { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+  h2 { font-size: 22px; line-height: 1.2; letter-spacing: -.035em; }
+  h3 { font-size: 17px; line-height: 1.2; letter-spacing: -.025em; }
+  .node-text { color: var(--muted); margin-top: 6px; font-size: 13.5px; }
+  .mail { margin-top: 12px; border-radius: 8px; padding: 8px 10px; font-size: 13px; color: var(--purple); background: var(--purple-soft); }
+  .mail strong { display: block; line-height: 1.3; }
+  .mail p { margin-top: 4px; }
+  .receipt { background: var(--gold-soft); color: var(--gold); }
+  .voucher { background: var(--green-soft); color: var(--green); }
+  .proposal { background: var(--surface); color: var(--muted); border: 1px dashed var(--border-hot); }
+  .proposal strong { color: var(--gold); }
+  .proposal p { font-size: 12.5px; }
+  .lower { display: grid; grid-template-columns: 1.04fr 1fr; align-items: start; gap: 18px; margin-top: 20px; }
+  .panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 13px; padding: 19px; }
+  .panel > p { color: var(--muted); font-size: 13px; margin: 6px 0 12px; }
+  label { display: block; font-size: 13px; color: var(--muted); font-weight: 650; margin: 12px 0 5px; }
+  select {
+    min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 8px;
+    padding: 7px 28px 7px 10px; font: 600 15px var(--font); background: var(--paper); color: var(--ink);
+  }
+  .stops { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 12px 0 8px; }
+  .stops li { background: var(--purple-soft); color: var(--purple); border-radius: 6px; padding: 5px 9px; font-size: 13px; font-weight: 700; }
+  .context { font-size: 13px; color: var(--muted); }
+  .case { margin-top: 13px; border-left: 2px solid var(--purple); padding-left: 13px; }
+  .case ol { padding: 0 0 0 17px; font-size: 13px; color: var(--muted); }
+  .case li + li { margin-top: 5px; }
+  .case strong { color: var(--ink); }
+  .case .note { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .sources { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 6px 15px; color: var(--muted); font-size: 12.5px; }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 860px) {
+    .page { max-width: 700px; padding: 25px 22px; }
+    .phase { display: none; }
+    .route { grid-template-columns: 1fr; gap: 15px; }
+    .route > li { margin-left: 12px; padding-left: 14px; }
+    .route > li:not(:last-child)::after { top: auto; bottom: -12px; right: auto; left: 14px; transform: rotate(135deg); }
+    .mobile-phase { display: block; margin: 0 0 4px; font-size: 12px; font-weight: 700; color: var(--purple); }
+    li:last-child .mobile-phase { color: var(--green); }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 20px 14px; }
+    .document-sends { grid-template-columns: 1fr; }
+    .lower { grid-template-columns: 1fr; }
+    .panel { padding: 15px; }
+  }
+  @media print {
+    :root { color-scheme: light; }
+    body { background: white; color: #21182d; }
+    .page { max-width: none; padding: 0; }
+    .route > li, .panel { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="top">
+    <div class="brand">Hop<span>Inn</span></div>
+    <h1>Жизненный цикл заявки</h1>
+    <p>Что происходит с заказом и в какой момент клиент получает уведомление.</p>
+    <nav class="document-sends" aria-label="Когда отправляем оферту и ваучер">
+      <a class="send-card send-offer" href="#offer-email">
+        <span class="send-label">PDF оферты <span class="send-status">На согласовании</span></span>
+        <span class="send-when">После первого раскрытия отеля ползунком</span>
+      </a>
+      <a class="send-card send-voucher" href="#voucher-email">
+        <span class="send-label">PDF ваучера</span>
+        <span class="send-when">Когда TravelLine подтвердил все номера и PDF готов</span>
+      </a>
+    </nav>
+  </header>
+
+  <section class="map" aria-label="Основной путь от оплаты до подтверждения">
+    <div class="phase" aria-hidden="true">
+      <div class="phase-label">Заявка · от оплаты до ответа TravelLine</div>
+      <div class="phase-label">Подтверждённая бронь</div>
+    </div>
+    <ol class="route">
+      <li>
+        <p class="mobile-phase">Заявка</p>
+        <p class="when">После подтверждения оплаты</p>
+        <h3>Заказ оплачен</h3>
+        <p class="node-text">Клиент может открыть отель ползунком и посмотреть условия.</p>
+        <div class="mail receipt">
+          <strong>Кассовый чек</strong>
+          <p>Отправляет онлайн-касса за оплату.</p>
+        </div>
+      </li>
+      <li>
+        <p class="when">Пока оферта действует</p>
+        <h3>Ждём решения клиента</h3>
+        <p class="node-text">После ползунка клиент читает оферту на странице. Если через 5 минут решения ещё нет, HopInn оформляет техническую бронь.</p>
+        <div class="mail">
+          <strong>Напоминание · строка 3</strong>
+          <p>Первое через 5 минут, следующие по графику. Ссылка ведёт на текущий шаг заказа.</p>
+        </div>
+        <div class="mail proposal" id="offer-email">
+          <strong>Письмо с офертой · на согласовании</strong>
+          <p>После первого раскрытия предлагаем один раз отправить PDF на email. Оферта видна на странице до принятия.</p>
+        </div>
+      </li>
+      <li>
+        <p class="when">Клиент принял оферту</p>
+        <h3>Оформляем бронь</h3>
+        <p class="node-text">HopInn фиксирует принятую версию оферты и ждёт, пока TravelLine оформит все номера.</p>
+      </li>
+      <li>
+        <p class="mobile-phase">Подтверждённая бронь</p>
+        <p class="when">TravelLine подтвердил все номера</p>
+        <h3>Бронь подтверждена</h3>
+        <div class="mail voucher" id="voucher-email">
+          <strong>Письмо с ваучером · строка 2</strong>
+          <p>Как только PDF готов, отправляем письмо с файлом и ссылкой на бронь.</p>
+        </div>
+        <p class="node-text">При сбое повторяем формирование PDF. Если повторы не помогли, сообщаем в бэкофис (БО).</p>
+      </li>
+    </ol>
+  </section>
+
+  <div class="lower">
+    <section class="panel" aria-labelledby="reminder-heading">
+      <h2 id="reminder-heading">Когда придёт напоминание</h2>
+      <p>Считаем от подтверждения оплаты, пока заявка ждёт решения и оферта действует.</p>
+      <label for="offer-window">Срок, который дали на принятие оферты</label>
+      <select id="offer-window">
+        <option value="24">24 часа</option>
+        <option value="6" selected>6 часов</option>
+        <option value="3">3 часа</option>
+        <option value="1">1 час</option>
+      </select>
+      <div aria-live="polite">
+        <ol class="stops" id="reminder-times" aria-label="Когда отправляем письма">
+          <li>через 5 минут</li>
+          <li>через 3 часа</li>
+        </ol>
+        <p class="context" id="offer-context">Например, до окончания заезда осталось 36 часов. Второе письмо придёт через 3 часа от оплаты, если гость ещё не принял решение.</p>
+      </div>
+      <noscript>
+        <p class="context">При сроке 24 часа письма уходят через 5 минут, 3 часа и 12 часов. При сроке 3 часа или 1 час предусмотрено только письмо через 5 минут.</p>
+      </noscript>
+    </section>
+
+    <section class="panel" aria-labelledby="scenario-heading">
+      <h2 id="scenario-heading">Если сценарий другой</h2>
+      <label for="scenario">Что произошло</label>
+      <select id="scenario">
+        <optgroup label="Пока бронь оформляется">
+          <option value="declined">Клиент отказался от отеля</option>
+          <option value="expired">Истёк срок оферты</option>
+          <option value="failed">Не удалось оформить оплаченный заказ</option>
+        </optgroup>
+        <optgroup label="После подтверждения брони">
+          <option value="cancelled">Клиент отменяет бронь</option>
+          <option value="no-show">Гость не заехал</option>
+          <option value="early">Гость выехал раньше</option>
+          <option value="review">Проживание завершилось</option>
+        </optgroup>
+      </select>
+      <div id="scenarios" aria-live="polite">
+        <div class="case" data-case="declined">
+          <ol>
+            <li>Гость выбрал «Отель не подходит».</li>
+            <li>HopInn завершает заявку. Если была техническая бронь, ждёт, пока TravelLine подтвердит её снятие.</li>
+            <li><strong>Письмо об отказе · строка 4.</strong> Сообщаем итог по заявке и что будет с возвратом.</li>
+          </ol>
+        </div>
+        <div class="case" data-case="expired">
+          <ol>
+            <li>Гость не принял решение до окончания срока оферты.</li>
+            <li>HopInn завершает заявку. Если была техническая бронь, ждёт подтверждения её снятия.</li>
+            <li><strong>Письмо об истечении срока · строка 5.</strong> Сообщаем, что заказ завершён, и объясняем возврат.</li>
+          </ol>
+        </div>
+        <div class="case" data-case="failed">
+          <ol>
+            <li>HopInn подтвердил, что весь оплаченный заказ оформить невозможно.</li>
+            <li>HopInn оформляет заявку на полный возврат, включая сервисный сбор.</li>
+            <li><strong>Письмо о невозможности оформления · строка 7.</strong> Отправляем после подтверждённого исхода.</li>
+          </ol>
+        </div>
+        <div class="case" data-case="cancelled">
+          <ol>
+            <li>Клиент смотрит расчёт и запрашивает подтверждение. <strong>Письмо с кодом · строка 10.</strong></li>
+            <li>После верного кода на странице показываем «Отмена обрабатывается».</li>
+            <li>TravelLine подтвердил отмену. <strong>Письмо о результате · строка 6.</strong> Сообщаем итоговую сумму к возврату.</li>
+          </ol>
+          <p class="note">Самостоятельно можно отменить всю бронь до 00:00 дня заезда по времени отеля. За отменой отдельного номера обращаются в БО.</p>
+        </div>
+        <div class="case" data-case="no-show">
+          <ol>
+            <li>Отель фиксирует незаезд.</li>
+            <li>HopInn сохраняет готовый расчёт возврата.</li>
+            <li><strong>Письмо о расчёте · строка 8.</strong> При возврате 0 ₽ тоже сообщаем итог и причину.</li>
+          </ol>
+        </div>
+        <div class="case" data-case="early">
+          <ol>
+            <li>Отель фиксирует фактический выезд, а БО проверяет письменное уведомление гостя в рабочем ящике.</li>
+            <li>HopInn сохраняет готовый расчёт возврата.</li>
+            <li><strong>Письмо о расчёте · строка 9.</strong> При возврате 0 ₽ тоже сообщаем итог и причину.</li>
+          </ol>
+        </div>
+        <div class="case" data-case="review">
+          <ol>
+            <li>Наступила дата планового выезда. По заказу нет отмены, незаезда или возврата.</li>
+            <li><strong>Письмо с просьбой оценить проживание · строка 11.</strong></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </div>
+
+</main>
+<script>
+  (() => {
+    const windowChoice = document.getElementById("offer-window");
+    const reminderTimes = document.getElementById("reminder-times");
+    const reminderContext = document.getElementById("offer-context");
+    const scenarioChoice = document.getElementById("scenario");
+    const cases = document.querySelectorAll("#scenarios [data-case]");
+
+    const reminders = {
+      "24": ["через 5 минут", "через 3 часа", "через 12 часов"],
+      "6": ["через 5 минут", "через 3 часа"],
+      "3": ["через 5 минут"],
+      "1": ["через 5 минут"]
+    };
+
+    const contexts = {
+      "24": "Такой срок дают, если до окончания допустимого заезда больше 48 часов.",
+      "6": "Например, до окончания заезда осталось 36 часов. Второе письмо придёт через 3 часа от оплаты, если гость ещё не принял решение.",
+      "3": "Такой срок дают, если до окончания допустимого заезда больше 12, но меньше 24 часов.",
+      "1": "Если до окончания заезда осталось меньше часа, срок заканчивается раньше. Перед отправкой проверяем, что оферта ещё действует."
+    };
+
+    function updateReminders() {
+      const selected = windowChoice.value;
+      const times = reminders[selected].map(time => {
+        const item = document.createElement("li");
+        item.textContent = time;
+        return item;
+      });
+      reminderTimes.replaceChildren(...times);
+      reminderContext.textContent = contexts[selected];
+    }
+
+    function updateScenario() {
+      for (const scenario of cases) {
+        scenario.hidden = scenario.dataset.case !== scenarioChoice.value;
+      }
+    }
+
+    windowChoice.addEventListener("change", updateReminders);
+    scenarioChoice.addEventListener("change", updateScenario);
+    updateScenario();
+  })();
+</script>
+</body>
+</html>
